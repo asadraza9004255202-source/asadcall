@@ -81,8 +81,8 @@
     .hint { margin-top: 20px; color: #5d5b6b; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
 
     /* ---------- CALL SCREEN ---------- */
-    #call { display: none; position: fixed; inset: 0; flex-direction: row; background: #000; animation: fadeIn .35s ease both; }
-    .stage { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #000; }
+    #call { display: none; position: fixed; inset: 0; background: #000; animation: fadeIn .35s ease both; }
+    .stage { position: absolute; inset: 0; overflow: hidden; background: #000; }
     #remote { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     #remotePlaceholder {
       position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
@@ -140,32 +140,6 @@
     .ctl.next { background: var(--neon2); }
     .ctl.end { background: var(--red); }
 
-    /* ---------- CHAT PANEL ---------- */
-    .chat {
-      width: 320px; flex: none; display: flex; flex-direction: column;
-      background: var(--card); border-left: 2px solid var(--neon);
-    }
-    .chatHead {
-      padding: 14px 16px; border-bottom: 1px solid var(--line);
-      font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; color: var(--cyan);
-    }
-    #msgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .msg { max-width: 85%; padding: 9px 12px; font-size: 14px; line-height: 1.35; word-wrap: break-word; white-space: pre-wrap; animation: fadeIn .25s ease both; }
-    .msg.me { align-self: flex-end; background: var(--neon2); }
-    .msg.them { align-self: flex-start; background: #22202c; border-left: 3px solid var(--neon); }
-    .msg.sys { align-self: center; color: var(--mut); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
-    #chatForm { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
-    #chatInput {
-      flex: 1; min-width: 0; padding: 12px; background: #050507; color: #fff;
-      border: 1px solid var(--line); font: inherit; font-size: 15px; outline: none;
-    }
-    #chatInput:focus { border-color: var(--neon); }
-    #chatForm button {
-      padding: 0 18px; border: 0; background: var(--neon); color: #fff; font-weight: 900;
-      text-transform: uppercase; letter-spacing: 1px; cursor: pointer;
-    }
-    #chatForm button:active { transform: scale(.96); }
-
     /* ---------- MOBILE ---------- */
     @media (min-width: 700px) { #local { width: 200px; height: 270px; } }
     @media (max-width: 760px) {
@@ -180,9 +154,6 @@
       .callWrap { width: 210px; height: 210px; margin: 30px 0 10px; }
       .ring { width: 210px; height: 210px; }
       #callBtn { width: 170px; height: 170px; font-size: 15px; }
-      #call { flex-direction: column; }
-      .stage { flex: 1 1 58%; }
-      .chat { width: auto; flex: 1 1 42%; border-left: 0; border-top: 2px solid var(--neon); }
       #local { width: 90px; height: 130px; }
       .meters { top: 52px; width: 160px; }
       .controls { bottom: 14px; gap: 10px; }
@@ -207,7 +178,7 @@
       <div class="sideTag">
         <div class="live"><i></i> LIVE VIBES</div>
         <h3>Baat karo <em>face to face</em></h3>
-        <p>Video call aur chat, dono ek jagah.</p>
+        <p>Video call pe dil ki baat.</p>
       </div>
     </aside>
 
@@ -273,15 +244,6 @@
           </svg>
         </button>
       </div>
-    </div>
-
-    <div class="chat">
-      <div class="chatHead">Live Chat</div>
-      <div id="msgs"></div>
-      <form id="chatForm">
-        <input id="chatInput" maxlength="300" placeholder="Message likho…" autocomplete="off" />
-        <button type="submit">Send</button>
-      </form>
     </div>
   </div>
 
@@ -364,30 +326,6 @@
       $("liveText").textContent = text;
     }
 
-    /* ---------- CHAT ---------- */
-    function addMsg(text, type) {
-      const d = document.createElement("div");
-      d.className = "msg " + type;
-      d.textContent = text;
-      $("msgs").appendChild(d);
-      $("msgs").scrollTop = $("msgs").scrollHeight;
-    }
-    function clearChat() { $("msgs").innerHTML = ""; }
-
-    $("chatForm").onsubmit = (e) => {
-      e.preventDefault();
-      const text = $("chatInput").value.trim();
-      if (!text) return;
-      if (!matched) {
-        addMsg("Abhi koi partner nahi hai", "sys");
-        return;
-      }
-      socket.emit("chat", text);
-      addMsg(text, "me");
-      $("chatInput").value = "";
-    };
-    socket.on("chat", ({ text }) => addMsg(text, "them"));
-
     /* ---------- WEBRTC ---------- */
     function makePC() {
       pc = new RTCPeerConnection(ICE);
@@ -420,12 +358,10 @@
 
     function showCall() {
       $("home").style.display = "none";
-      $("call").style.display = "flex";
+      $("call").style.display = "block";
       $("remotePlaceholder").style.display = "flex";
       $("remoteText").textContent = "Online user dhoond rahe hain…";
       setLive(false, "Connecting");
-      clearChat();
-      addMsg("Online user dhoond rahe hain…", "sys");
     }
 
     function showHome(msg = "") {
@@ -465,8 +401,6 @@
       socket.emit("next");
       $("remoteText").textContent = "Naya user dhoond rahe hain…";
       setLive(false, "Searching");
-      clearChat();
-      addMsg("Naya user dhoond rahe hain…", "sys");
       socket.emit("find");
     };
     $("muteBtn").onclick = () => {
@@ -490,8 +424,6 @@
       matched = true;
       $("remoteText").textContent = "Connect ho raha hai…";
       setLive(false, "Connecting");
-      clearChat();
-      addMsg("Connected. Say hi 👋", "sys");
       makePC();
       if (role === "caller") {
         const offer = await pc.createOffer();
@@ -520,7 +452,6 @@
       closePC();
       $("remoteText").textContent = "Doosra user chala gaya. Naya dhoondo…";
       setLive(false, "Searching");
-      addMsg("Doosra user chala gaya", "sys");
       socket.emit("find");
     });
   </script>
